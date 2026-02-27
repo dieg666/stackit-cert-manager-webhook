@@ -32,8 +32,20 @@ func newStackitDnsClientKeyPath(config Config) (*stackitdnsclient.APIClient, err
 	)
 }
 
+func newStackitDnsClientWIF(config Config) (*stackitdnsclient.APIClient, error) {
+	httpClient := *config.HttpClient
+
+	return newStackitDnsClient(
+		stackitconfig.WithWorkloadIdentityFederationAuth(),
+		stackitconfig.WithHTTPClient(&httpClient),
+		stackitconfig.WithEndpoint(config.ApiBasePath),
+	)
+}
+
 func chooseNewStackitDnsClient(config Config) (*stackitdnsclient.APIClient, error) {
 	switch {
+	case config.UseWIF:
+		return newStackitDnsClientWIF(config)
 	case config.UseSaKey:
 		return newStackitDnsClientKeyPath(config)
 	default:

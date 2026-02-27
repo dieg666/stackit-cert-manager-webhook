@@ -155,6 +155,48 @@ helm install stackit-cert-manager-webhook --namespace cert-manager stackit-cert-
           secretName: wildcard-example-tls
     ```
 
+## Workload Identity Federation
+
+Workload Identity Federation (WIF) allows the webhook to authenticate to the STACKIT DNS API using
+projected Kubernetes ServiceAccount tokens instead of static credentials. This is the recommended
+approach for production environments as it eliminates the need for managing service account keys.
+
+1. ***Prerequisites:***
+   - A STACKIT service account with WIF enabled.
+   - Your Kubernetes cluster's OIDC issuer registered as a trusted identity provider in STACKIT.
+
+2. ***Installation:***
+    ```bash
+    helm upgrade stackit-cert-manager-webhook \
+      --namespace cert-manager \
+      stackit-cert-manager-webhook/stackit-cert-manager-webhook \
+      --set workloadIdentityFederation.enabled=true \
+      --set workloadIdentityFederation.serviceAccountEmail=<SA_EMAIL>
+    ```
+
+3. ***ClusterIssuer Example:***
+    ```yaml
+    apiVersion: cert-manager.io/v1
+    kind: ClusterIssuer
+    metadata:
+      name: letsencrypt-prod
+    spec:
+      acme:
+        server: https://acme-v02.api.letsencrypt.org/directory
+        email: example@example.com
+        privateKeySecretRef:
+          name: letsencrypt-prod
+        solvers:
+        - dns01:
+            webhook:
+              solverName: stackit
+              groupName: acme.stackit.de
+              config:
+                projectId: <STACKIT PROJECT ID>
+    ```
+
+   No secret references are required in the Issuer config when using WIF.
+
 ## Config Options
 
 The following table delineates the configuration options available for the STACKIT Cert Manager Webhook:

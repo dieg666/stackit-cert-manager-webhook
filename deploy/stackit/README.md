@@ -36,4 +36,9 @@ A Helm chart for Kubernetes
 | stackitSaAuthentication.mountPath | string | `"/var/run/secrets/stackit"` | Path where the secret will be mounted in the pod. |
 | stackitSaAuthentication.secretName | string | `"stackit-sa-authentication"` | secret where the service account key is stored. Should be in the same namespace as the webhook since it will be mounted into the pod. |
 | tolerations | list | `[]` | Tolerations for the webhook. |
-
+| workloadIdentityFederation | object | `{"audience":"stackit","enabled":false,"expirationSeconds":3600,"serviceAccountEmail":"","tokenPath":"/var/run/secrets/stackit.cloud/serviceaccount/token"}` | Configuration for Workload Identity Federation (WIF) authentication. |
+| workloadIdentityFederation.audience | string | `"stackit"` | audience for the projected service account token. |
+| workloadIdentityFederation.enabled | bool | `false` | enabled flag for workload identity federation. |
+| workloadIdentityFederation.expirationSeconds | int | `3600` | expiration time in seconds for the projected service account token. |
+| workloadIdentityFederation.serviceAccountEmail | string | `""` | STACKIT service account email for WIF authentication. |
+| workloadIdentityFederation.tokenPath | string | `"/var/run/secrets/stackit.cloud/serviceaccount/token"` | path where the projected service account token will be mounted. |

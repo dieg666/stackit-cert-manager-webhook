@@ -201,3 +201,89 @@ func TestGetRepositoryConfig_NoEnvSet(t *testing.T) {
 	require.False(t, config.UseSaKey)
 	require.Equal(t, stackitAuthToken, config.AuthToken)
 }
+
+//nolint:paralleltest // Modifies package-level variables that cannot be set via t.Setenv.
+func TestGetRepositoryConfig_WithWIF(t *testing.T) {
+	oldEmail := stackitServiceAccountEmail
+	oldTokenFile := stackitFederatedTokenFile
+	stackitServiceAccountEmail = "sa@sa.stackit.cloud"
+	stackitFederatedTokenFile = "/path/to/wif/token" //nolint:goconst // inline fake value, consistent with other auth tests
+	defer func() {
+		stackitServiceAccountEmail = oldEmail
+		stackitFederatedTokenFile = oldTokenFile
+	}()
+
+	r := &stackitDnsProviderResolver{
+		httpClient: &http.Client{},
+		logger:     zap.NewNop(),
+	}
+
+	cfg := &StackitDnsProviderConfig{
+		ApiBasePath: "https://api.stackit.cloud",
+		ProjectId:   "test-project",
+	}
+
+	config, err := r.getRepositoryConfig(cfg)
+	require.NoError(t, err)
+	require.True(t, config.UseWIF)
+	require.False(t, config.UseSaKey)
+	require.Empty(t, config.AuthToken)
+}
+
+func TestGetRepositoryConfig_WIFPrecedenceOverSaKey(t *testing.T) {
+	oldEmail := stackitServiceAccountEmail
+	oldTokenFile := stackitFederatedTokenFile
+	stackitServiceAccountEmail = "sa@sa.stackit.cloud"
+	stackitFederatedTokenFile = "/path/to/wif/token"
+	defer func() {
+		stackitServiceAccountEmail = oldEmail
+		stackitFederatedTokenFile = oldTokenFile
+	}()
+
+	t.Setenv("STACKIT_SERVICE_ACCOUNT_KEY_PATH", "/path/to/sa/key")
+
+	r := &stackitDnsProviderResolver{
+		httpClient: &http.Client{},
+		logger:     zap.NewNop(),
+	}
+
+	cfg := &StackitDnsProviderConfig{
+		ApiBasePath: "https://api.stackit.cloud",
+		ProjectId:   "test-project",
+	}
+
+	config, err := r.getRepositoryConfig(cfg)
+	require.NoError(t, err)
+	require.True(t, config.UseWIF)
+	require.False(t, config.UseSaKey)
+}
+
+func TestGetRepositoryConfig_WIFDisabledWithoutEmail(t *testing.T) {
+	oldEmail := stackitServiceAccountEmail
+	oldTokenFile := stackitFederatedTokenFile
+	stackitServiceAccountEmail = ""
+	stackitFederatedTokenFile = "/path/to/wif/token"
+	defer func() {
+		stackitServiceAccountEmail = oldEmail
+		stackitFederatedTokenFile = oldTokenFile
+	}()
+
+	saKeyPath := "/path/to/sa/key"
+	t.Setenv("STACKIT_SERVICE_ACCOUNT_KEY_PATH", saKeyPath)
+
+	r := &stackitDnsProviderResolver{
+		httpClient: &http.Client{},
+		logger:     zap.NewNop(),
+	}
+
+	cfg := &StackitDnsProviderConfig{
+		ApiBasePath: "https://api.stackit.cloud",
+		ProjectId:   "test-project",
+	}
+
+	config, err := r.getRepositoryConfig(cfg)
+	require.NoError(t, err)
+	require.False(t, config.UseWIF)
+	require.True(t, config.UseSaKey)
+	require.Equal(t, saKeyPath, config.SaKeyPath)
+}

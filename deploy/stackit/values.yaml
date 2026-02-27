@@ -46,6 +46,19 @@ stackitSaAuthentication:
   # -- Path where the secret will be mounted in the pod.
   mountPath: /var/run/secrets/stackit
 
+# -- Configuration for Workload Identity Federation (WIF) authentication.
+workloadIdentityFederation:
+  # -- enabled flag for workload identity federation.
+  enabled: false
+  # -- STACKIT service account email for WIF authentication.
+  serviceAccountEmail: ""
+  # -- path where the projected service account token will be mounted.
+  tokenPath: /var/run/secrets/stackit.cloud/serviceaccount/token
+  # -- audience for the projected service account token.
+  audience: stackit
+  # -- expiration time in seconds for the projected service account token.
+  expirationSeconds: 3600
+
 # -- Configuration for the webhook service.
 service:
   # -- type of the service.

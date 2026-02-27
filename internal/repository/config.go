@@ -10,4 +10,5 @@ type Config struct {
 	HttpClient            *http.Client
 	SaKeyPath             string
 	UseSaKey              bool
+	UseWIF                bool
 }

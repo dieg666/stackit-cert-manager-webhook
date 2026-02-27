@@ -19,7 +19,11 @@ import (
 
 const typeTxtRecord = "TXT"
 
-var stackitAuthToken = os.Getenv("STACKIT_AUTH_TOKEN")
+var (
+	stackitAuthToken           = os.Getenv("STACKIT_AUTH_TOKEN")
+	stackitServiceAccountEmail = os.Getenv("STACKIT_SERVICE_ACCOUNT_EMAIL")
+	stackitFederatedTokenFile  = os.Getenv("STACKIT_FEDERATED_TOKEN_FILE")
+)
 
 func NewResolver(
 	httpClient *http.Client,
@@ -232,6 +236,10 @@ func (s *stackitDnsProviderResolver) getSaKeyPath(cfg *StackitDnsProviderConfig)
 	return os.Getenv("STACKIT_SERVICE_ACCOUNT_KEY_PATH")
 }
 
+func (s *stackitDnsProviderResolver) checkUseWIFAuthentication() bool {
+	return stackitServiceAccountEmail != "" && stackitFederatedTokenFile != ""
+}
+
 func (s *stackitDnsProviderResolver) checkUseSaAuthentication(cfg *StackitDnsProviderConfig) bool {
 	return s.getSaKeyPath(cfg) != ""
 }
@@ -248,6 +256,9 @@ func (s *stackitDnsProviderResolver) getRepositoryConfig(
 	}
 
 	switch {
+	case s.checkUseWIFAuthentication():
+		config.UseWIF = true
+		s.logger.Info("Using workload identity federation for authentication")
 	case s.checkUseSaAuthentication(cfg):
 		config.SaKeyPath = s.getSaKeyPath(cfg)
 		config.UseSaKey = true
